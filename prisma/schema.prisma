@@ -1,0 +1,85 @@
+// Prisma schema for Basecamp Hostel
+//
+// Note: this project uses Prisma 7. The database connection URL is
+// configured in prisma.config.ts (project root) instead of here - that's
+// a Prisma 7 requirement, not a mistake.
+//
+// Setup, after filling in .env:
+//   npx prisma generate
+//   npx prisma migrate dev --name init
+//   npm run seed
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  guest
+  admin
+}
+
+enum RoomType {
+  mixed_dorm
+  female_dorm
+  private
+}
+
+enum BookingStatus {
+  pending
+  confirmed
+  cancelled
+}
+
+model User {
+  id        String    @id @default(uuid())
+  name      String
+  email     String    @unique
+  password  String // bcrypt hash - never store plain text passwords
+  role      Role      @default(guest)
+  createdAt DateTime  @default(now())
+  bookings  Booking[]
+}
+
+model Room {
+  id            String        @id @default(uuid())
+  name          String
+  type          RoomType
+  floor         Int
+  beds          Int // total beds in this room
+  bedsAvailable Int // beds currently open
+  price         Int // price per bed per night, in PKR
+  rating        Float         @default(0)
+  reviews       Int           @default(0)
+  image         String
+  description   String        @db.Text
+  amenities     RoomAmenity[]
+  bookings      Booking[]
+  createdAt     DateTime      @default(now())
+}
+
+model RoomAmenity {
+  id     String @id @default(uuid())
+  label  String
+  room   Room   @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  roomId String
+}
+
+model Booking {
+  id         String        @id @default(uuid())
+  room       Room          @relation(fields: [roomId], references: [id])
+  roomId     String
+  user       User?         @relation(fields: [userId], references: [id])
+  userId     String?
+  guestName  String
+  guestEmail String
+  checkIn    DateTime
+  checkOut   DateTime
+  beds       Int
+  total      Int // total price in PKR
+  status     BookingStatus @default(pending)
+  createdAt  DateTime      @default(now())
+}
